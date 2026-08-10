@@ -1,4 +1,5 @@
 # visual_grid_game.py
+from agent import SimpleReflexAgent, ModelBasedAgent
 import random
 import tkinter as tk
 
@@ -10,6 +11,7 @@ class VisualGridHuntGame:
         self.width = width
         self.height = height
         self.agent_pos = [0, 0]  # Starting position (x, y)
+        self.facing = 'Up'  # Default starting direction#()lab2
 
         if custom_walls is not None:
             self.walls = set(custom_walls)
@@ -40,18 +42,29 @@ class VisualGridHuntGame:
         self.collision = False
 
     def get_percept(self) -> dict:
+        ax, ay = self.agent_pos
+        if self.facing == 'Up':
+            ahead = (ax, ay + 1)
+        elif self.facing == 'Down':
+            ahead = (ax, ay - 1)
+        elif self.facing == 'Left':
+             ahead = (ax - 1, ay)
+        elif self.facing == 'Right':
+             ahead = (ax + 1, ay)
+        else:
+             ahead = (ax, ay)
+
+        wall_ahead = ahead in self.walls or not (0 <= ahead[0] < self.width and 0 <= ahead[1] < self.height)
+    
         return {
-            'agent_pos': list(self.agent_pos),
-            'opponent_positions': [list(op) for op in self.opponents],
-            'smells_food': tuple(self.agent_pos) in self.food_positions,
-            'hit_wall': tuple(self.agent_pos) in self.walls,
-            'collision': self.collision,
-            'score': self.score,
-            'remaining_food': len(self.food_positions)
-        }
+        'wall_ahead': wall_ahead,
+        'food_here': tuple(self.agent_pos) in self.food_positions
+    }
 
     def execute_action(self, action: str):
         self.steps += 1
+        new_pos = list(self.agent_pos)
+        self.facing = action #lab2 track the direction agent is facing
         new_pos = list(self.agent_pos)
 
         if action == 'Up':
@@ -162,11 +175,14 @@ class GridGameGUI:
 
     def run_loop(self):
         self.btn.config(state="disabled")
+        self.agent = ModelBasedAgent() # or SimpleReflexAgent() lab2
 
         def step():
             if not self.env.is_done():
-                action = random.choice(['Up', 'Down', 'Left', 'Right'])
+                percept = self.env.get_percept()
+                action = self.agent.sense_and_act(percept)
                 self.env.execute_action(action)
+               
 
                 self.draw_grid()
                 self.label.config(text=f"Score: {self.env.score} | Steps: {self.env.steps} | Action: {action}")
@@ -184,3 +200,46 @@ if __name__ == "__main__":
     # Try a larger grid size like 12x12 with 15 food and 3 opponents!
     app = GridGameGUI(root, width=12, height=12, num_food=15, num_opponents=0)
     root.mainloop()
+    
+
+class SimpleReflexAgent:
+    """Reacts purely to the current percept. No memory of the past."""
+
+    def sense_and_act(self, percept):
+        if percept['food_here']:
+            return 'Up'          # arbitrary safe default move
+        if percept['wall_ahead']:
+            return 'Left'        # "turn" — try a different direction
+        return 'Up'              # no wall, no food — keep moving forward
+   
+class ModelBasedAgent:
+    """Remembers which directions it has already tried since the last successful move."""
+
+    def __init__(self):
+        self.last_action = None
+        self.tried_directions = set()
+
+    def sense_and_act(self, percept):
+        directions = ['Up', 'Right', 'Down', 'Left']
+
+        # Update internal state first
+        if percept['wall_ahead'] and self.last_action:
+            self.tried_directions.add(self.last_action)
+
+        if percept['food_here']:
+            action = self.last_action or 'Up'
+
+        elif percept['wall_ahead']:
+            # Pick a direction we haven't already failed at recently
+            action = next((d for d in directions if d not in self.tried_directions), None)
+            if action is None:
+                # Boxed in on all sides — reset memory and try again
+                self.tried_directions.clear()
+                action = 'Up'
+        else:
+            # Clear path — successful move, so forget past failures
+            self.tried_directions.clear()
+            action = self.last_action or 'Up'
+
+        self.last_action = action
+        return action   
