@@ -1,5 +1,5 @@
 # visual_grid_game.py
-from agent import SimpleReflexAgent, ModelBasedAgent
+from agent import SimpleReflexAgent, ModelBasedAgent,SearchAgent
 import random
 import tkinter as tk
 
@@ -58,7 +58,13 @@ class VisualGridHuntGame:
     
         return {
         'wall_ahead': wall_ahead,
-        'food_here': tuple(self.agent_pos) in self.food_positions
+        'food_here': tuple(self.agent_pos) in self.food_positions,
+        
+        'agent_pos:': tuple(self.agent_pos),
+        
+        'grid_size': (self.width, self.height),
+        'walls': list(self.walls),
+        'all_food':list(self.food_positions),
     }
 
     def execute_action(self, action: str):
@@ -176,7 +182,9 @@ class GridGameGUI:
     def run_loop(self):
         self.btn.config(state="disabled")
         self.agent = ModelBasedAgent() # or SimpleReflexAgent() lab2
-
+        self.agent.activate_algo = 'DFS'  # Change to 'DFS' or 'UCS' to compare (lab3)
+        
+        
         def step():
             if not self.env.is_done():
                 percept = self.env.get_percept()
