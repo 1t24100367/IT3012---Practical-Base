@@ -60,7 +60,7 @@ class VisualGridHuntGame:
         'wall_ahead': wall_ahead,
         'food_here': tuple(self.agent_pos) in self.food_positions,
         
-        'agent_pos:': tuple(self.agent_pos),
+        'agent_pos': tuple(self.agent_pos),
         
         'grid_size': (self.width, self.height),
         'walls': list(self.walls),
@@ -120,6 +120,9 @@ class GridGameGUI:
 
         self.env = VisualGridHuntGame(width=width, height=height, num_food=num_food, num_opponents=num_opponents,
                                       custom_walls=walls)
+        
+        self.agent = SearchAgent()  # Change to SimpleReflexAgent() or ModelBasedAgent() to compare behaviors
+        self.agent.active_algo = 'AStar'#lab4
 
         # Dynamically calculate cell size so the total canvas fits nicely within a 600x600 window ceiling
         max_canvas_dim = 600
@@ -181,8 +184,7 @@ class GridGameGUI:
 
     def run_loop(self):
         self.btn.config(state="disabled")
-        self.agent = ModelBasedAgent() # or SimpleReflexAgent() lab2
-        self.agent.activate_algo = 'DFS'  # Change to 'DFS' or 'UCS' to compare (lab3)
+          # Change to 'DFS' or 'UCS' to compare (lab3)
         
         
         def step():
